@@ -25,4 +25,27 @@ void main() {
 
     expect(category.color, 0xFF123456);
   });
+
+  test('credit due dates retain their selected calendar day across months', () {
+    final credit = Credit(
+      id: 'credit',
+      name: 'Laptop',
+      price: 12000000,
+      downPayment: 0,
+      tenor: 3,
+      monthlyPayment: 4000000,
+      interest: 0,
+      startDate: DateTime(2026, 1, 1),
+      firstDueDate: DateTime(2026, 1, 31),
+      dueDay: 31,
+      provider: 'Toko',
+    );
+
+    expect(credit.nextDueDate, DateTime(2026, 1, 31));
+    final nextMonth = Credit.fromJson({
+      ...credit.toJson(),
+      'paidCount': 1,
+    });
+    expect(nextMonth.nextDueDate, DateTime(2026, 2, 28));
+  });
 }

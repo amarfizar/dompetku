@@ -25,3 +25,60 @@ flutter run
 flutter analyze
 flutter test
 ```
+
+## Menjalankan di Chrome
+
+Web app `DompetKU Web` sudah terdaftar di Firebase dan konfigurasinya tersedia
+di `lib/firebase_options.dart`. Untuk pengembangan, jalankan:
+
+```powershell
+flutter run -d chrome
+```
+
+Mode debug memakai App Check Web Debug Provider. Salin token yang muncul di
+console browser, lalu daftarkan di Firebase Console > **App Check > Apps >
+DompetKU Web > Manage debug tokens**. Jangan masukkan token debug ke GitHub.
+
+Untuk build web produksi, daftarkan Web app dengan reCAPTCHA v3 di App Check
+dan isi site key saat build:
+
+```powershell
+flutter build web --release --dart-define=APP_CHECK_RECAPTCHA_SITE_KEY=<site-key>
+```
+
+Jangan gunakan debug provider atau token debug pada situs produksi.
+
+## Mengaktifkan asisten AI (Firebase Spark)
+
+Asisten memakai Firebase AI Logic dengan Gemini Developer API dan memerlukan
+koneksi internet. Integrasi ini tidak memakai Cloud Functions, Secret Manager,
+atau API key Gemini di aplikasi, dan tidak mengharuskan upgrade ke Blaze.
+
+1. Buka Firebase Console untuk project `dompetku-391b5`, lalu pilih **AI
+   Services > AI Logic > Get started** dan pilih **Gemini Developer API**.
+   Tunggu beberapa menit bila layanan baru saja diaktifkan.
+2. Di **App Check**, daftarkan aplikasi Android dengan **Play Integrity**.
+   Untuk pengembangan lokal, gunakan debug provider dan daftarkan debug token
+   yang tercetak di log. Untuk iOS, daftarkan aplikasi dengan **DeviceCheck**;
+   gunakan debug token saat pengembangan.
+3. Persetujuan **Izinkan Asisten AI** harus aktif di aplikasi. Pesan dan
+   ringkasan keuangan yang diperlukan untuk menjawab akan dikirim ke Gemini.
+   Pada jalur gratis, Google dapat menggunakan konten untuk peningkatan produk
+   sesuai ketentuan Google. Jangan kirim kata sandi atau data rahasia.
+4. Firebase AI Logic mengirim permintaan melalui project Firebase. Pantau
+   batas penggunaan Gemini di Google AI Studio dan Firebase Console. Kuota
+   dapat mencakup permintaan dan token per menit/hari; kuota efektif berubah
+   menurut model dan project. Error kuota di aplikasi menjelaskan pemulihan
+   batas per menit serta jadwal reset harian yang umum (00.00 waktu Pasifik).
+   Di pengaturan Firebase AI Logic, turunkan batas permintaan per pengguna
+   (default yang terdokumentasi 100 permintaan/menit) agar penyalahgunaan
+   satu pengguna tidak menghabiskan kapasitas bersama.
+
+Transaksi yang diusulkan asisten hanya disimpan setelah pengguna menekan
+**Simpan** pada kartu konfirmasi. Mengaktifkan AI Logic dan App Check di
+Firebase Console tetap perlu dilakukan oleh pemilik project; perubahan lokal
+ini tidak men-deploy layanan maupun mengunggah APK.
+
+## Android
+
+Integrasi Firebase memerlukan Android API 24 (Android 7.0) atau lebih baru.
