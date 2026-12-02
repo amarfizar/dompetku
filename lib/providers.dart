@@ -49,12 +49,12 @@ class FinanceNotifier extends Notifier<FinanceState> {
     state = FinanceState(
       wallets: const [Wallet(id: 'cash', name: 'Tunai', type: 'Tunai', balance: 1250000)],
       categories: [
-        const Category(id: 'food', name: 'Makan & Minum', type: TransactionType.expense, color: 0xFFFF9800, icon: 'restaurant'),
-        const Category(id: 'transport', name: 'Transportasi', type: TransactionType.expense, color: 0xFF42A5F5, icon: 'directions_bus'),
-        const Category(id: 'shopping', name: 'Belanja', type: TransactionType.expense, color: 0xFFAB47BC, icon: 'shopping_bag'),
-        const Category(id: 'bill', name: 'Tagihan', type: TransactionType.expense, color: 0xFFEF5350, icon: 'receipt'),
-        const Category(id: 'salary', name: 'Gaji', type: TransactionType.income, color: 0xFF26A69A, icon: 'payments'),
-        const Category(id: 'other', name: 'Lain-lain', type: TransactionType.expense, color: 0xFF78909C, icon: 'category'),
+        const Category(id: 'food', name: 'Makan & Minum', type: TransactionType.expense, color: 0xFFFFB81C, icon: 'restaurant'),
+        const Category(id: 'transport', name: 'Transportasi', type: TransactionType.expense, color: 0xFF087F4B, icon: 'directions_bus'),
+        const Category(id: 'shopping', name: 'Belanja', type: TransactionType.expense, color: 0xFF55B96A, icon: 'shopping_bag'),
+        const Category(id: 'bill', name: 'Tagihan', type: TransactionType.expense, color: 0xFFB78103, icon: 'receipt'),
+        const Category(id: 'salary', name: 'Gaji', type: TransactionType.income, color: 0xFF087F4B, icon: 'payments'),
+        const Category(id: 'other', name: 'Lain-lain', type: TransactionType.expense, color: 0xFF56926C, icon: 'category'),
       ],
       transactions: [
         Transaction(id: 't1', type: TransactionType.expense, amount: 30000, categoryId: 'food', walletId: 'cash', date: now, note: 'Makan siang', source: 'manual'),

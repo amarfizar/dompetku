@@ -11,15 +11,16 @@ class DompetKuApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(financeProvider);
-    final seed = const Color(0xFF4F7DFF);
+    const seed = Color(0xFF087F4B);
+    const gold = Color(0xFFFFB81C);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'DompetKu',
+      title: 'DompetKU',
       themeMode: state.darkMode ? ThemeMode.dark : ThemeMode.light,
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.light),
-        scaffoldBackgroundColor: const Color(0xFFF6F8FC),
+        colorScheme: ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.light).copyWith(secondary: gold),
+        scaffoldBackgroundColor: const Color(0xFFF5FAF6),
         fontFamily: 'Roboto',
         cardTheme: CardThemeData(
           elevation: 0,
@@ -29,7 +30,7 @@ class DompetKuApp extends ConsumerWidget {
       darkTheme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
-        colorScheme: ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.dark),
+        colorScheme: ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.dark).copyWith(secondary: gold),
         cardTheme: CardThemeData(
           elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
@@ -107,13 +108,13 @@ class DashboardPage extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Selamat datang', style: Theme.of(context).textTheme.bodyMedium),
-                  Text('DompetKu', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+                  Text('DompetKU', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
                 ],
               ),
             ),
-            CircleAvatar(
-              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-              child: Icon(Icons.person_outline, color: Theme.of(context).colorScheme.primary),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Image.asset('assets/images/dompetku_logo.png', width: 48, height: 48, fit: BoxFit.cover),
             ),
           ],
         ),
@@ -121,7 +122,7 @@ class DashboardPage extends ConsumerWidget {
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [Color(0xFF5B7CFF), Color(0xFF6A56D9)]),
+            gradient: const LinearGradient(colors: [Color(0xFF05633D), Color(0xFF00A86B)]),
             borderRadius: BorderRadius.circular(22),
           ),
           child: Column(
@@ -164,8 +165,8 @@ class DashboardPage extends ConsumerWidget {
                             CircularProgressIndicator(
                               value: expense == 0 ? 0 : 1,
                               strokeWidth: 14,
-                              backgroundColor: const Color(0xFFE9EDF5),
-                              valueColor: const AlwaysStoppedAnimation(Color(0xFFFF9800)),
+                              backgroundColor: const Color(0xFFE4EEE7),
+                              valueColor: const AlwaysStoppedAnimation(Color(0xFFFFB81C)),
                             ),
                             Column(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -185,10 +186,10 @@ class DashboardPage extends ConsumerWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _legend(const Color(0xFFFF9800), 'Makan'),
-                        _legend(const Color(0xFF42A5F5), 'Transport'),
-                        _legend(const Color(0xFFAB47BC), 'Belanja'),
-                        _legend(const Color(0xFFEF5350), 'Tagihan'),
+                        _legend(const Color(0xFFFFB81C), 'Makan'),
+                        _legend(const Color(0xFF087F4B), 'Transport'),
+                        _legend(const Color(0xFF55B96A), 'Belanja'),
+                        _legend(const Color(0xFFB78103), 'Tagihan'),
                       ],
                     ),
                   ),
@@ -288,7 +289,7 @@ class TransactionsPage extends ConsumerWidget {
                 leading: CircleAvatar(backgroundColor: Color(category.color).withValues(alpha: 0.14), child: Icon(_categoryIcon(category.icon), color: Color(category.color))),
                 title: Text(category.name),
                 subtitle: Text('${item.note.isEmpty ? 'Tanpa catatan' : item.note} • ${DateFormat('d MMM yyyy', 'id_ID').format(item.date)}'),
-                trailing: Text('${isExpense ? '-' : '+'}${rupiah(item.amount)}', style: TextStyle(color: isExpense ? Colors.red : Colors.green, fontWeight: FontWeight.bold)),
+                trailing: Text('${isExpense ? '-' : '+'}${rupiah(item.amount)}', style: TextStyle(color: isExpense ? const Color(0xFFB78103) : const Color(0xFF087F4B), fontWeight: FontWeight.bold)),
                 onLongPress: () => ref.read(financeProvider.notifier).deleteTransaction(item.id),
               ),
             );
@@ -461,7 +462,10 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
           child: Row(
             children: [
-              Container(width: 42, height: 42, decoration: BoxDecoration(color: Theme.of(context).colorScheme.primaryContainer, borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.auto_awesome)),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Image.asset('assets/images/dompetku_logo.png', width: 42, height: 42, fit: BoxFit.cover),
+              ),
               const SizedBox(width: 12),
               const Expanded(child: Text('Asisten Keuangan', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
               IconButton(onPressed: () => setState(() => messages.removeRange(1, messages.length)), icon: const Icon(Icons.delete_outline)),

@@ -11,7 +11,7 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: DompetKuApp()));
     await tester.pumpAndSettle();
 
-    expect(find.text('DompetKu'), findsOneWidget);
+    expect(find.text('DompetKU'), findsOneWidget);
     expect(find.text('Beranda'), findsOneWidget);
   });
 }

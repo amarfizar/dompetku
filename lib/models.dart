@@ -16,6 +16,15 @@ class Wallet {
 }
 
 class Category {
+  static const _brandColors = <String, int>{
+    'food': 0xFFFFB81C,
+    'transport': 0xFF087F4B,
+    'shopping': 0xFF55B96A,
+    'bill': 0xFFB78103,
+    'salary': 0xFF087F4B,
+    'other': 0xFF56926C,
+  };
+
   final String id;
   final String name;
   final TransactionType type;
@@ -25,13 +34,16 @@ class Category {
   const Category({required this.id, required this.name, required this.type, required this.color, required this.icon});
 
   Map<String, dynamic> toJson() => {'id': id, 'name': name, 'type': type.name, 'color': color, 'icon': icon};
-  factory Category.fromJson(Map<String, dynamic> json) => Category(
-        id: json['id'],
-        name: json['name'],
-        type: json['type'] == 'income' ? TransactionType.income : TransactionType.expense,
-        color: json['color'],
-        icon: json['icon'],
-      );
+  factory Category.fromJson(Map<String, dynamic> json) {
+    final id = json['id'] as String;
+    return Category(
+      id: id,
+      name: json['name'],
+      type: json['type'] == 'income' ? TransactionType.income : TransactionType.expense,
+      color: _brandColors[id] ?? (json['color'] as int),
+      icon: json['icon'],
+    );
+  }
 }
 
 class Transaction {

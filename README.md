@@ -1,6 +1,6 @@
-# DompetKu
+# DompetKU
 
-Aplikasi Flutter untuk manajemen keuangan pribadi berdasarkan PRD DompetKu.
+Aplikasi Flutter untuk manajemen keuangan pribadi dengan identitas visual DompetKU.
 
 ## Fitur MVP
 
