@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -2775,8 +2776,13 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
           messages.add({'role': 'confirmation', 'source': transaction});
         }
       });
-    } catch (error) {
-      debugPrint('DompetKU assistant request failed: ${error.runtimeType}');
+    } catch (error, stackTrace) {
+      if (kDebugMode) {
+        debugPrint('DompetKU assistant request failed: $error');
+        debugPrintStack(stackTrace: stackTrace);
+      } else {
+        debugPrint('DompetKU assistant request failed: ${error.runtimeType}');
+      }
       if (!mounted) return;
       setState(
         () => messages.add({

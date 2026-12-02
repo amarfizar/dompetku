@@ -90,6 +90,26 @@ konfigurasi aplikasi Android di Firebase/Play Console. Build debug memakai
 **Android Debug Provider**; daftarkan token debug Android yang tercetak di log
 di halaman **App Check > Apps > Manage debug tokens**. APK release memakai Play
 Integrity, bukan token debug.
-APK dari GitHub Actions perlu diperiksa sidik jari penandatangannya secara
-terpisah dari APK lokal; signing key debug pada runner GitHub tidak sama dengan
-debug key komputer pengembang.
+
+Untuk distribusi APK langsung dari GitHub:
+
+1. Buat satu keystore release yang tetap dan simpan di luar repository. Catat
+   password keystore, alias, dan password key di password manager. Jangan commit
+   file keystore atau password.
+2. Daftarkan SHA-256 sertifikat release ke aplikasi Android di Firebase App
+   Check. Untuk distribusi di luar Play Store, atur Play Integrity agar tidak
+   mewajibkan `PLAY_RECOGNIZED` maupun `LICENSED`, dan pilih minimum device
+   integrity **Device integrity**. Hubungkan Play Integrity API ke project
+   Firebase yang sama melalui Play Console.
+3. Tambahkan GitHub Actions repository secrets berikut:
+   `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+   dan `ANDROID_KEY_PASSWORD`. `ANDROID_KEYSTORE_BASE64` adalah isi keystore
+   yang dikodekan Base64 satu baris. PowerShell dapat menghasilkan nilainya:
+
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\dompetku-release.jks"))
+   ```
+
+Workflow release menggunakan secrets tersebut untuk menandatangani semua APK
+dengan keystore yang sama. Jangan bagikan secret atau keystore; kehilangan
+keystore dapat membuat Android menolak pembaruan APK yang sudah dipasang.

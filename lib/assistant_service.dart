@@ -1,7 +1,7 @@
 import 'dart:convert';
 
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_ai/firebase_ai.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -154,7 +154,9 @@ class AssistantResponse {
 
 class FirebaseAssistantService {
   static const _modelName = 'gemini-3.5-flash-lite';
-  final FirebaseAI _ai = FirebaseAI.googleAI();
+  final FirebaseAI _ai = FirebaseAI.googleAI(
+    appCheck: FirebaseAppCheck.instance,
+  );
 
   Future<AssistantResponse> sendMessage(
     String message,
