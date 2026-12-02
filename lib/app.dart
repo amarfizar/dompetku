@@ -704,7 +704,12 @@ class ReportsPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Laporan keuangan')),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          20,
+          20,
+          20 + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           Text(
             'Pengeluaran ${monthName(now)}',
@@ -1753,7 +1758,10 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
         left: 20,
         right: 20,
         top: 20,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+        bottom:
+            MediaQuery.of(context).viewInsets.bottom +
+            MediaQuery.of(context).padding.bottom +
+            20,
       ),
       child: SingleChildScrollView(
         child: Column(
@@ -2784,6 +2792,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(financeProvider);
+    final colorScheme = Theme.of(context).colorScheme;
     return Column(
       children: [
         Padding(
@@ -2838,13 +2847,17 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     color: isUser
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.surfaceContainerHighest,
+                        ? colorScheme.primary
+                        : colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Text(
                     message['text'],
-                    style: TextStyle(color: isUser ? Colors.white : null),
+                    style: TextStyle(
+                      color: isUser
+                          ? colorScheme.onPrimary
+                          : colorScheme.onSurface,
+                    ),
                   ),
                 ),
               );

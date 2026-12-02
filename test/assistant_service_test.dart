@@ -118,15 +118,16 @@ void main() {
     expect(message, contains('15.00 WIB'));
   });
 
-  test(
-    'App Check errors tell the user to register the browser debug token',
-    () {
-      final message = assistantErrorMessage(
-        FirebaseAIException('App Check token is invalid'),
-      );
+  test('App Check errors give setup guidance for the current platform', () {
+    final message = assistantErrorMessage(
+      FirebaseAIException('App Check token is invalid'),
+    );
 
-      expect(message, contains('App Check'));
-      expect(message, contains('token debug Chrome'));
-    },
-  );
+    expect(message, contains('App Check'));
+    expect(message, contains('Play Integrity untuk Android'));
+    expect(message, contains('DeviceCheck untuk iOS'));
+    expect(message, contains('reCAPTCHA untuk Web'));
+    expect(message, contains('token debug'));
+    expect(message, isNot(contains('Chrome')));
+  });
 }

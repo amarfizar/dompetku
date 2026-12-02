@@ -30,8 +30,11 @@ String assistantErrorMessage(Object error) {
     if (message.contains('app check') ||
         message.contains('appcheck') ||
         message.contains('permission denied')) {
-      return 'Permintaan chatbot ditolak App Check. Daftarkan token debug '
-          'Chrome di Firebase Console atau periksa konfigurasi App Check.';
+      return 'Permintaan AI ditolak App Check. Di Firebase Console > App Check '
+          '> Apps, pastikan penyedia untuk platform ini sudah aktif: Play '
+          'Integrity untuk Android, DeviceCheck untuk iOS, atau reCAPTCHA untuk '
+          'Web. Untuk build debug, daftarkan token debug dari platform yang '
+          'digunakan.';
     }
     if (message.contains('firebasevertexai.googleapis.com')) {
       return 'Firebase AI Logic belum diaktifkan. Buka Firebase Console > '

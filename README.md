@@ -82,3 +82,14 @@ ini tidak men-deploy layanan maupun mengunggah APK.
 ## Android
 
 Integrasi Firebase memerlukan Android API 24 (Android 7.0) atau lebih baru.
+Untuk memakai asisten AI pada APK release, pastikan aplikasi Android yang
+terdaftar di Firebase Console > **App Check > Apps** memakai **Play Integrity**
+dan konfigurasi provider-nya aktif. Cocokkan application ID
+(`com.dompetku.dompetku`) serta sertifikat SHA-256 APK yang dipasang dengan
+konfigurasi aplikasi Android di Firebase/Play Console. Build debug memakai
+**Android Debug Provider**; daftarkan token debug Android yang tercetak di log
+di halaman **App Check > Apps > Manage debug tokens**. APK release memakai Play
+Integrity, bukan token debug.
+APK dari GitHub Actions perlu diperiksa sidik jari penandatangannya secara
+terpisah dari APK lokal; signing key debug pada runner GitHub tidak sama dengan
+debug key komputer pengembang.

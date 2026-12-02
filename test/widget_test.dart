@@ -64,4 +64,38 @@ void main() {
     expect(find.text('Semua kategori'), findsOneWidget);
     expect(find.text('Terapkan'), findsOneWidget);
   });
+
+  testWidgets('Chat assistant text stays readable when theme changes', (
+    tester,
+  ) async {
+    await initializeDateFormatting('id_ID', null);
+    await tester.pumpWidget(_testApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Asisten AI').last);
+    await tester.pumpAndSettle();
+
+    for (final darkMode in [true, false]) {
+      await tester.tap(find.text('Pengaturan').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mode gelap'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Asisten AI').last);
+      await tester.pumpAndSettle();
+
+      final messageFinder = find.text(
+        'Halo! Saya bisa membantu mencatat transaksi atau menjawab pertanyaan keuanganmu.',
+      );
+      final theme = Theme.of(tester.element(messageFinder));
+      final bubbleFinder = find
+          .ancestor(of: messageFinder, matching: find.byType(Container))
+          .first;
+      final bubble = tester.widget<Container>(bubbleFinder);
+      final decoration = bubble.decoration! as BoxDecoration;
+      final text = tester.widget<Text>(messageFinder);
+
+      expect(theme.brightness == Brightness.dark, darkMode);
+      expect(decoration.color, theme.colorScheme.surfaceContainerHighest);
+      expect(text.style?.color, theme.colorScheme.onSurface);
+    }
+  });
 }
