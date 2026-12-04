@@ -24,6 +24,10 @@ class FinanceState {
   final bool aiConsent;
   final bool dailyReminderEnabled;
   final bool creditRemindersEnabled;
+  final int dailyReminderHour;
+  final int dailyReminderMinute;
+  final int creditReminderHour;
+  final int creditReminderMinute;
 
   const FinanceState({
     required this.wallets,
@@ -37,6 +41,10 @@ class FinanceState {
     required this.aiConsent,
     this.dailyReminderEnabled = false,
     this.creditRemindersEnabled = false,
+    this.dailyReminderHour = 20,
+    this.dailyReminderMinute = 0,
+    this.creditReminderHour = 9,
+    this.creditReminderMinute = 0,
   });
 
   FinanceState copyWith({
@@ -51,6 +59,10 @@ class FinanceState {
     bool? aiConsent,
     bool? dailyReminderEnabled,
     bool? creditRemindersEnabled,
+    int? dailyReminderHour,
+    int? dailyReminderMinute,
+    int? creditReminderHour,
+    int? creditReminderMinute,
   }) => FinanceState(
     wallets: wallets ?? this.wallets,
     categories: categories ?? this.categories,
@@ -64,6 +76,10 @@ class FinanceState {
     dailyReminderEnabled: dailyReminderEnabled ?? this.dailyReminderEnabled,
     creditRemindersEnabled:
         creditRemindersEnabled ?? this.creditRemindersEnabled,
+    dailyReminderHour: dailyReminderHour ?? this.dailyReminderHour,
+    dailyReminderMinute: dailyReminderMinute ?? this.dailyReminderMinute,
+    creditReminderHour: creditReminderHour ?? this.creditReminderHour,
+    creditReminderMinute: creditReminderMinute ?? this.creditReminderMinute,
   );
 }
 
@@ -256,6 +272,10 @@ class FinanceNotifier extends Notifier<FinanceState> {
     'aiConsent': state.aiConsent,
     'dailyReminderEnabled': state.dailyReminderEnabled,
     'creditRemindersEnabled': state.creditRemindersEnabled,
+    'dailyReminderHour': state.dailyReminderHour,
+    'dailyReminderMinute': state.dailyReminderMinute,
+    'creditReminderHour': state.creditReminderHour,
+    'creditReminderMinute': state.creditReminderMinute,
   };
 
   FinanceState _stateFromJson(Map<String, dynamic> data) {
@@ -292,6 +312,10 @@ class FinanceNotifier extends Notifier<FinanceState> {
       aiConsent: data['aiConsent'] as bool? ?? false,
       dailyReminderEnabled: data['dailyReminderEnabled'] as bool? ?? false,
       creditRemindersEnabled: data['creditRemindersEnabled'] as bool? ?? false,
+      dailyReminderHour: data['dailyReminderHour'] as int? ?? 20,
+      dailyReminderMinute: data['dailyReminderMinute'] as int? ?? 0,
+      creditReminderHour: data['creditReminderHour'] as int? ?? 9,
+      creditReminderMinute: data['creditReminderMinute'] as int? ?? 0,
     );
   }
 
@@ -314,6 +338,22 @@ class FinanceNotifier extends Notifier<FinanceState> {
 
   void setCreditRemindersEnabled(bool value) {
     state = state.copyWith(creditRemindersEnabled: value);
+    _persist();
+  }
+
+  void setDailyReminderTime(int hour, int minute) {
+    state = state.copyWith(
+      dailyReminderHour: hour,
+      dailyReminderMinute: minute,
+    );
+    _persist();
+  }
+
+  void setCreditReminderTime(int hour, int minute) {
+    state = state.copyWith(
+      creditReminderHour: hour,
+      creditReminderMinute: minute,
+    );
     _persist();
   }
 

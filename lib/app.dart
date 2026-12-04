@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
@@ -109,6 +110,12 @@ class _MainShellState extends ConsumerState<MainShell> {
       );
       if (!mounted || update == null) return;
 
+      final preferences = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      if (preferences.getString('dismissed_update_version') == update.version) {
+        return;
+      }
+
       final shouldDownload = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -129,7 +136,11 @@ class _MainShellState extends ConsumerState<MainShell> {
           ],
         ),
       );
-      if (shouldDownload != true || !mounted) return;
+      if (shouldDownload != true) {
+        await preferences.setString('dismissed_update_version', update.version);
+        return;
+      }
+      if (!mounted) return;
       final opened = await launchUrl(
         update.apkUrl,
         mode: LaunchMode.externalApplication,
@@ -2732,7 +2743,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
   bool sending = false;
   final messages = <Map<String, dynamic>>[
     {
-      'role': 'assistant',
+      'role': 'welcome',
       'text':
           'Halo! Saya bisa membantu mencatat transaksi atau menjawab pertanyaan keuanganmu.',
     },
@@ -2748,6 +2759,15 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     if (sending) return;
     final text = controller.text.trim();
     if (text.isEmpty) return;
+    final conversationHistory = messages
+        .where((message) => {'user', 'assistant'}.contains(message['role']))
+        .map(
+          (message) => {
+            'role': message['role'] as String,
+            'text': message['text'] as String,
+          },
+        )
+        .toList();
     setState(() {
       sending = true;
       messages.add({'role': 'user', 'text': text});
@@ -2768,12 +2788,20 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     try {
       final response = await ref
           .read(assistantServiceProvider)
-          .sendMessage(text, state);
+          .sendMessage(text, state, conversationHistory: conversationHistory);
       if (!mounted) return;
       setState(() {
         messages.add({'role': 'assistant', 'text': response.text});
         for (final transaction in response.transactions) {
-          messages.add({'role': 'confirmation', 'source': transaction});
+          messages.add({
+            'role': 'confirmation',
+            'source': AssistantTransactionAction.create(
+              transaction: transaction,
+            ),
+          });
+        }
+        for (final action in response.actions) {
+          messages.add({'role': 'confirmation', 'source': action});
         }
       });
     } catch (error, stackTrace) {
@@ -2799,6 +2827,11 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
   Widget build(BuildContext context) {
     final state = ref.watch(financeProvider);
     final colorScheme = Theme.of(context).colorScheme;
+    final notifier = ref.read(financeProvider.notifier);
+    final totalBalance = state.wallets.fold<double>(
+      0,
+      (total, wallet) => total + notifier.walletBalance(wallet.id),
+    );
     return Column(
       children: [
         Padding(
@@ -2830,6 +2863,68 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
                       ),
                 icon: const Icon(Icons.delete_outline),
               ),
+            ],
+          ),
+        ),
+        Container(
+          margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+          decoration: BoxDecoration(
+            color: colorScheme.primaryContainer,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.account_balance_wallet_outlined,
+                    size: 18,
+                    color: colorScheme.onPrimaryContainer,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Saldo total',
+                      style: TextStyle(
+                        color: colorScheme.onPrimaryContainer,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    rupiah(totalBalance),
+                    style: TextStyle(
+                      color: colorScheme.onPrimaryContainer,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+              if (state.wallets.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 24,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: state.wallets.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (context, index) {
+                      final wallet = state.wallets[index];
+                      return Center(
+                        child: Text(
+                          '${wallet.name}: ${rupiah(notifier.walletBalance(wallet.id))}',
+                          style: TextStyle(
+                            color: colorScheme.onPrimaryContainer,
+                            fontSize: 12,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -2911,13 +3006,21 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
   }
 
   Widget _confirmationCard(Map<String, dynamic> message, FinanceState state) {
-    final Transaction transaction = message['source'];
-    final category = state.categories.firstWhere(
-      (e) => e.id == transaction.categoryId,
+    final AssistantTransactionAction action = message['source'];
+    final transaction = action.transaction ?? action.original!;
+    final category = state.categories.where(
+      (item) => item.id == transaction.categoryId,
     );
-    final wallet = state.wallets.firstWhere(
-      (e) => e.id == transaction.walletId,
+    final wallet = state.wallets.where(
+      (item) => item.id == transaction.walletId,
     );
+    final categoryName = category.isEmpty ? 'Transaksi' : category.first.name;
+    final walletName = wallet.isEmpty ? 'Dompet' : wallet.first.name;
+    final actionTitle = switch (action.type) {
+      AssistantTransactionActionType.create => 'Konfirmasi transaksi baru',
+      AssistantTransactionActionType.update => 'Konfirmasi perubahan transaksi',
+      AssistantTransactionActionType.delete => 'Konfirmasi hapus transaksi',
+    };
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 8),
       child: Padding(
@@ -2926,13 +3029,20 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              transaction.type == TransactionType.income
-                  ? 'Konfirmasi pemasukan'
-                  : 'Konfirmasi pengeluaran',
+              actionTitle,
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
-            Text('${category.name} • ${wallet.name}'),
+            Text(
+              '${transaction.type == TransactionType.income ? 'Pemasukan' : 'Pengeluaran'} • $categoryName • $walletName',
+            ),
+            if (action.type == AssistantTransactionActionType.update) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Sebelumnya: ${rupiah(action.original!.amount)} • ${action.original!.note.isEmpty ? categoryName : action.original!.note}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
             Text(
               rupiah(transaction.amount),
               style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
@@ -2942,25 +3052,31 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
             const SizedBox(height: 12),
             Row(
               children: [
-                Expanded(
-                  child: TextButton(
-                    onPressed: () async {
-                      final edited = await showModalBottomSheet<Transaction>(
-                        context: context,
-                        isScrollControlled: true,
-                        builder: (_) => TransactionSheet(
-                          transaction: transaction,
-                          proposalMode: true,
-                        ),
-                      );
-                      if (edited != null) {
-                        setState(() => message['source'] = edited);
-                      }
-                    },
-                    child: const Text('Ubah'),
+                if (action.type != AssistantTransactionActionType.delete) ...[
+                  Expanded(
+                    child: TextButton(
+                      onPressed: () async {
+                        final edited = await showModalBottomSheet<Transaction>(
+                          context: context,
+                          isScrollControlled: true,
+                          builder: (_) => TransactionSheet(
+                            transaction: transaction,
+                            proposalMode: true,
+                          ),
+                        );
+                        if (edited != null) {
+                          setState(
+                            () => message['source'] = action.withTransaction(
+                              edited,
+                            ),
+                          );
+                        }
+                      },
+                      child: const Text('Ubah'),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 4),
+                  const SizedBox(width: 4),
+                ],
                 Expanded(
                   child: OutlinedButton(
                     onPressed: () => setState(
@@ -2972,19 +3088,12 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
                 const SizedBox(width: 4),
                 Expanded(
                   child: FilledButton(
-                    onPressed: () {
-                      ref
-                          .read(financeProvider.notifier)
-                          .addTransaction(transaction);
-                      setState(() {
-                        messages.removeWhere((e) => identical(e, message));
-                        messages.add({
-                          'role': 'assistant',
-                          'text': 'Transaksi berhasil disimpan.',
-                        });
-                      });
-                    },
-                    child: const Text('Simpan'),
+                    onPressed: () => _confirmAssistantAction(message, action),
+                    child: Text(
+                      action.type == AssistantTransactionActionType.delete
+                          ? 'Hapus'
+                          : 'Konfirmasi',
+                    ),
                   ),
                 ),
               ],
@@ -2994,6 +3103,71 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
       ),
     );
   }
+
+  void _confirmAssistantAction(
+    Map<String, dynamic> message,
+    AssistantTransactionAction action,
+  ) {
+    final notifier = ref.read(financeProvider.notifier);
+    final currentState = ref.read(financeProvider);
+    final operation = action.type;
+    if (operation != AssistantTransactionActionType.create) {
+      final matches = currentState.transactions.where(
+        (item) => item.id == action.transactionId,
+      );
+      final current = matches.isEmpty ? null : matches.first;
+      if (current == null ||
+          current.type == TransactionType.transfer ||
+          !_sameTransaction(current, action.original!)) {
+        const statusText =
+            'Transaksi sudah berubah atau tidak ditemukan. Minta asisten membuat pratinjau baru.';
+        setState(() {
+          messages.removeWhere((item) => identical(item, message));
+          messages.add({'role': 'assistant', 'text': statusText});
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: Text(statusText),
+          ),
+        );
+        return;
+      }
+    }
+
+    switch (operation) {
+      case AssistantTransactionActionType.create:
+        notifier.addTransaction(action.transaction!);
+        break;
+      case AssistantTransactionActionType.update:
+        notifier.updateTransaction(action.transaction!);
+        break;
+      case AssistantTransactionActionType.delete:
+        notifier.deleteTransaction(action.transactionId!);
+        break;
+    }
+    final statusText = switch (operation) {
+      AssistantTransactionActionType.create => 'Transaksi berhasil dicatat.',
+      AssistantTransactionActionType.update => 'Transaksi berhasil diperbarui.',
+      AssistantTransactionActionType.delete => 'Transaksi berhasil dihapus.',
+    };
+    setState(() {
+      messages.removeWhere((item) => identical(item, message));
+      messages.add({'role': 'assistant', 'text': statusText});
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(behavior: SnackBarBehavior.floating, content: Text(statusText)),
+    );
+  }
+
+  bool _sameTransaction(Transaction first, Transaction second) =>
+      first.id == second.id &&
+      first.type == second.type &&
+      first.amount == second.amount &&
+      first.categoryId == second.categoryId &&
+      first.walletId == second.walletId &&
+      first.date == second.date &&
+      first.note == second.note;
 }
 
 class PlanningPage extends ConsumerWidget {
@@ -3727,6 +3901,37 @@ class _CreditEditorDialogState extends State<_CreditEditorDialog> {
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
 
+  Future<void> _pickReminderTime(
+    BuildContext context,
+    WidgetRef ref, {
+    required bool credits,
+  }) async {
+    final state = ref.read(financeProvider);
+    final initialTime = credits
+        ? TimeOfDay(
+            hour: state.creditReminderHour,
+            minute: state.creditReminderMinute,
+          )
+        : TimeOfDay(
+            hour: state.dailyReminderHour,
+            minute: state.dailyReminderMinute,
+          );
+    final selected = await showTimePicker(
+      context: context,
+      initialTime: initialTime,
+    );
+    if (selected == null) return;
+    final notifier = ref.read(financeProvider.notifier);
+    if (credits) {
+      notifier.setCreditReminderTime(selected.hour, selected.minute);
+    } else {
+      notifier.setDailyReminderTime(selected.hour, selected.minute);
+    }
+  }
+
+  String _formatTime(int hour, int minute) =>
+      '${hour.toString().padLeft(2, '0')}.${minute.toString().padLeft(2, '0')}';
+
   Future<void> _setReminders(
     BuildContext context,
     WidgetRef ref, {
@@ -3898,9 +4103,8 @@ class SettingsPage extends ConsumerWidget {
               SwitchListTile(
                 title: const Text('Izinkan Asisten AI'),
                 subtitle: const Text(
-                  'Pesan dan ringkasan keuangan dapat dikirim ke Google Gemini. '
-                  'Pada jalur gratis, data dapat digunakan untuk peningkatan '
-                  'produk sesuai ketentuan Google. Hindari mengirim data rahasia.',
+                  'Pesan dan ringkasan keuangan diproses oleh fitur Chat AI. '
+                  'Hindari mengirim data rahasia.',
                 ),
                 secondary: const Icon(Icons.auto_awesome_outlined),
                 value: state.aiConsent,
@@ -3915,13 +4119,39 @@ class SettingsPage extends ConsumerWidget {
                 onChanged: (value) =>
                     _setReminders(context, ref, enabled: value, credits: true),
               ),
+              ListTile(
+                title: const Text('Jam pengingat cicilan'),
+                subtitle: const Text('Atur waktu notifikasi cicilan'),
+                trailing: Text(
+                  _formatTime(
+                    state.creditReminderHour,
+                    state.creditReminderMinute,
+                  ),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                leading: const Icon(Icons.schedule_outlined),
+                onTap: () => _pickReminderTime(context, ref, credits: true),
+              ),
               SwitchListTile(
                 title: const Text('Pengingat harian'),
-                subtitle: const Text('Ingatkan mencatat transaksi pukul 20.00'),
+                subtitle: const Text('Ingatkan mencatat transaksi setiap hari'),
                 secondary: const Icon(Icons.alarm_outlined),
                 value: state.dailyReminderEnabled,
                 onChanged: (value) =>
                     _setReminders(context, ref, enabled: value, credits: false),
+              ),
+              ListTile(
+                title: const Text('Jam pengingat harian'),
+                subtitle: const Text('Atur waktu pengingat harian'),
+                trailing: Text(
+                  _formatTime(
+                    state.dailyReminderHour,
+                    state.dailyReminderMinute,
+                  ),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                leading: const Icon(Icons.schedule_outlined),
+                onTap: () => _pickReminderTime(context, ref, credits: false),
               ),
               const ListTile(
                 title: Text('Mata uang'),

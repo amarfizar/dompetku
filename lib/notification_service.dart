@@ -45,7 +45,10 @@ class NotificationService {
   Future<void> syncAll(FinanceState state) async {
     if (!_initialized) return;
     if (state.dailyReminderEnabled) {
-      await _scheduleDailyReminder();
+      await _scheduleDailyReminder(
+        hour: state.dailyReminderHour,
+        minute: state.dailyReminderMinute,
+      );
     } else {
       await _plugin.cancel(_dailyReminderId);
     }
@@ -53,7 +56,11 @@ class NotificationService {
     for (final credit in state.credits) {
       await _cancelCreditReminders(credit.id);
       if (state.creditRemindersEnabled && credit.paidCount < credit.tenor) {
-        await _scheduleCreditReminders(credit);
+        await _scheduleCreditReminders(
+          credit,
+          hour: state.creditReminderHour,
+          minute: state.creditReminderMinute,
+        );
       }
     }
   }
@@ -69,14 +76,18 @@ class NotificationService {
     );
   }
 
-  Future<void> _scheduleDailyReminder() async {
+  Future<void> _scheduleDailyReminder({
+    required int hour,
+    required int minute,
+  }) async {
     final now = timezone.TZDateTime.now(timezone.local);
     var reminder = timezone.TZDateTime(
       timezone.local,
       now.year,
       now.month,
       now.day,
-      20,
+      hour,
+      minute,
     );
     if (!reminder.isAfter(now)) {
       reminder = reminder.add(const Duration(days: 1));
@@ -95,7 +106,11 @@ class NotificationService {
     );
   }
 
-  Future<void> _scheduleCreditReminders(Credit credit) async {
+  Future<void> _scheduleCreditReminders(
+    Credit credit, {
+    required int hour,
+    required int minute,
+  }) async {
     final dueDate = credit.nextDueDate;
     final now = DateTime.now();
     for (final daysBefore in const [3, 1]) {
@@ -103,7 +118,8 @@ class NotificationService {
         dueDate.year,
         dueDate.month,
         dueDate.day - daysBefore,
-        9,
+        hour,
+        minute,
       );
       if (!reminderDate.isAfter(now)) continue;
       final id = _creditNotificationId(credit.id, daysBefore);

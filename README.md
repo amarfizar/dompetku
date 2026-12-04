@@ -111,5 +111,8 @@ Untuk distribusi APK langsung dari GitHub:
    ```
 
 Workflow release menggunakan secrets tersebut untuk menandatangani semua APK
-dengan keystore yang sama. Jangan bagikan secret atau keystore; kehilangan
-keystore dapat membuat Android menolak pembaruan APK yang sudah dipasang.
+dengan keystore yang sama. Workflow juga menyamakan versi APK dengan tag rilis
+agar pemeriksaan update mengenali versi yang sudah terpasang. Setiap push ke
+branch `main` atau `master` otomatis menjalankan build dan membuat GitHub
+Release. Jangan bagikan secret atau keystore; kehilangan keystore dapat membuat
+Android menolak pembaruan APK yang sudah dipasang.
